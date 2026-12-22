@@ -1,0 +1,15 @@
+[package]
+name = "proptest"
+version = "0.1.2"
+description = "Property-based testing"
+license = "MIT"
+repository = "https://github.com/supax0/proptest"
+
+[package.names]
+ar = "اختبار_الخصائص"
+
+[dependencies]
+prng = "0.1.2"
+
+[lib]
+path = "src/proptest.sn"
