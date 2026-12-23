@@ -1,13 +1,10 @@
-// اختبار: تفاضلي
-// أهداف: arm64-darwin,x86_64-linux
-// خروج: 0
-// نظير: tests/ar/testing/property.sn
 // proptest.property: a property that holds passes every case; draws stay
 // in their ranges; a run is reproducible from its seed; a failing property
 // is shrunk to its smallest counterexample (a vector of uints whose sum is
 // over 100 shrinks to one element, 101; a uint that must stay under 50
 // shrinks to exactly 50; an int that must not go below -7 shrinks to -8);
 // and assert_property returns for a property that holds.
+import std.debug.assert;
 import proptest.property;
 import std.text.from_bytes;
 
@@ -78,37 +75,58 @@ def not_below_minus_seven(s: &mutable property_source): bool {
     return n >= -7;
 }
 
-def main(): int {
+@@test
+def true_properties_pass(): unit {
     let config: property_config = property_config_new(200, 42, 2000);
     let r1: property_result = run_property(reverse_twice, &config);
-    if (!property_passed(&r1) || property_cases_run(&r1) != 200) { return 1; };
+    assert(property_passed(&r1));
+    assert(property_cases_run(&r1) == 200);
     let r2: property_result = run_property(in_ranges, &config);
-    if (!property_passed(&r2)) { return 2; };
+    assert(property_passed(&r2));
+}
+
+@@test
+def a_failing_vector_shrinks(): unit {
+    let config: property_config = property_config_new(200, 42, 2000);
 
     // The same seed fails at the same case.
     let r3: property_result = run_property(small_sum, &config);
     let r4: property_result = run_property(small_sum, &config);
-    if (property_passed(&r3)) { return 3; };
-    if (property_failing_case(&r3) != property_failing_case(&r4)) { return 4; };
+    assert(!property_passed(&r3));
+    assert(property_failing_case(&r3) == property_failing_case(&r4));
     // Shrunk to [101]: one length choice (1) and one element (101).
     let c3: vector uint = counterexample_choices(&r3);
-    if (length(c3) != 2 || c3[0] != 1 || c3[1] != 101) { return 5; };
+    assert(length(c3) == 2);
+    assert(c3[0] == 1);
+    assert(c3[1] == 101);
+}
+
+@@test
+def a_failing_number_shrinks(): unit {
+    let config: property_config = property_config_new(200, 42, 2000);
 
     let r5: property_result = run_property(under_fifty, &config);
-    if (property_passed(&r5)) { return 6; };
+    assert(!property_passed(&r5));
     let c5: vector uint = counterexample_choices(&r5);
-    if (length(c5) != 1 || c5[0] != 50) { return 7; };
+    assert(length(c5) == 1);
+    assert(c5[0] == 50);
     let d5: string = describe_counterexample(&r5);
     let d5b: vector u8 = bytes_from_text(d5);
     let want: vector u8 = bytes_from_text("0: uint 50");
-    if (length(d5b) != length(want)) { return 8; };
+    assert(length(d5b) == length(want));
+}
+
+@@test
+def a_failing_negative_number_shrinks_and_a_true_one_is_asserted(): unit {
+    let config: property_config = property_config_new(200, 42, 2000);
 
     let r6: property_result = run_property(not_below_minus_seven, &config);
-    if (property_passed(&r6)) { return 9; };
+    assert(!property_passed(&r6));
     // A sign choice (1: negative), then the magnitude 8.
     let c6: vector uint = counterexample_choices(&r6);
-    if (length(c6) != 2 || c6[0] != 1 || c6[1] != 8) { return 10; };
+    assert(length(c6) == 2);
+    assert(c6[0] == 1);
+    assert(c6[1] == 8);
 
     assert_property("reverse twice", reverse_twice);
-    return 0;
 }
