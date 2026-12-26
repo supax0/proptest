@@ -4,9 +4,9 @@
 // over 100 shrinks to one element, 101; a uint that must stay under 50
 // shrinks to exactly 50; an int that must not go below -7 shrinks to -8);
 // and assert_property returns for a property that holds.
-import std.debug.assert;
+import std.panicking;
 import proptest.property;
-import std.text.from_bytes;
+import std.string.from_bytes;
 
 def sum_of(v: &vector uint): uint {
     let total: mutable uint = 0;
